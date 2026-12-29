@@ -2,13 +2,6 @@ name: Benchmark PR vs main
 
 on:
   workflow_call:
-    secrets:
-      app-client-id:
-        description: 'GitHub App client ID'
-        required: true
-      app-private-key:
-        description: 'GitHub App private key'
-        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-benchmark
@@ -16,6 +9,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 env:
   ENABLE_HB_BENCHMARKS: true
@@ -37,8 +31,8 @@ jobs:
         id: create-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
-          client-id: ${{ secrets.app-client-id }}
-          private-key: ${{ secrets.app-private-key }}
+          client-id: ${{ secrets.HB_APP_ID }}
+          private-key: ${{ secrets.HB_APP_PRIVATE_KEY }}
 
         # https://github.com/actions/checkout/issues/766
       - name: Mark the workspace as safe
