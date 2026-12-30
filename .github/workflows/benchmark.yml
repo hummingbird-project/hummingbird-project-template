@@ -2,6 +2,13 @@ name: Benchmark PR vs main
 
 on:
   workflow_call:
+    secrets:
+      app-client-id:
+        description: 'GitHub App client ID'
+        required: true
+      app-private-key:
+        description: 'GitHub App private key'
+        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-benchmark
@@ -9,7 +16,7 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
+  id-token: write
 
 env:
   ENABLE_HB_BENCHMARKS: true
@@ -27,27 +34,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Create token
+        env:
+          APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        if: ${{ env.APP_PRIVATE_KEY }}
+        id: create-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+
         # https://github.com/actions/checkout/issues/766
       - name: Mark the workspace as safe
         run: git config --global --add safe.directory ${GITHUB_WORKSPACE}
 
       - name: Miscellaneous
         run: |
-          [ -d Benchmarks ] && echo "hasBenchmark=1" >> $GITHUB_ENV
           echo "/opt/homebrew/bin:/usr/local/bin" >> $GITHUB_PATH
       - name: Run benchmarks for PR branch
-        if: ${{ env.hasBenchmark == '1' }}
         run: |
           swift package --allow-writing-to-directory .benchmarkBaselines/ benchmark baseline update pull_request
       - name: Checkout main
         run: |
           git checkout main
       - name: Run benchmarks for branch 'main'
-        if: ${{ env.hasBenchmark == '1' }}
         run: |
           swift package --allow-writing-to-directory .benchmarkBaselines/ benchmark baseline update main
       - name: Compare PR and main
-        if: ${{ env.hasBenchmark == '1' }}
         id: benchmark
         run: |
           set +e
@@ -99,15 +112,16 @@ jobs:
           echo 'EOF' >> $GITHUB_ENV
           echo "exitStatus=$EXIT_STATUS" >> $GITHUB_ENV
       - name: Comment PR
-        if: ${{ env.hasBenchmark == '1' }}
+        env:
+          APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        if: ${{ env.APP_PRIVATE_KEY }}
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b #v3.0.1
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ steps.create-token.outputs.token }}
           message: ${{ env.PRTEST }}
           comment-tag: benchmark
         continue-on-error: true
       - name: Comment job summary
-        if: ${{ env.hasBenchmark == '1' }}
         run:
           echo "${{ env.PRTEST }}" >> $GITHUB_STEP_SUMMARY
       - name: Exit with correct status
