@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   validate:
-    uses: hummingbird-project/hummingbird-project-template/.github/workflows/validate.yml@8363e7298f57b5b92a8bba196b99d4faa7e2c598 # v0.0.2
+    uses: hummingbird-project/hummingbird-project-template/.github/workflows/validate.yml@a4908455c5bc952e330ec9b975bffb6df244f8ad # v0.0.3
