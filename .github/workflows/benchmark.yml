@@ -9,7 +9,7 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
+  pull-requests: write
 
 env:
   ENABLE_HB_BENCHMARKS: true
