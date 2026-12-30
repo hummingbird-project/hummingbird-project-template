@@ -27,13 +27,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Create token
-        id: create-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
-        with:
-          client-id: ${{ secrets.HB_APP_ID }}
-          private-key: ${{ secrets.HB_APP_PRIVATE_KEY }}
-
         # https://github.com/actions/checkout/issues/766
       - name: Mark the workspace as safe
         run: git config --global --add safe.directory ${GITHUB_WORKSPACE}
@@ -109,9 +102,10 @@ jobs:
         if: ${{ env.hasBenchmark == '1' }}
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b #v3.0.1
         with:
-          github-token: ${{ steps.create-token.outputs.token }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           message: ${{ env.PRTEST }}
           comment-tag: benchmark
+        continue-on-error: true
       - name: Comment job summary
         if: ${{ env.hasBenchmark == '1' }}
         run:
